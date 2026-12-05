@@ -55,6 +55,8 @@ type PatchTarget = {
 };
 
 const ALREADY_FILTERED = /transfer\.filter\([\s\S]{0,200}?instanceof\s+ArrayBuffer/u;
+const FUSE_SENTINEL = Buffer.from("dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX", "ascii");
+const FUSE_EMBEDDED_ASAR_INTEGRITY = 4;
 
 export type HostPatchResult =
   | { status: "unsupported" | "not-found" | "current" | "needs-patch" | "declined" | "deferred" | "cancelled" }
@@ -85,6 +87,53 @@ function entryFor(header: AsarHeader, relPath: string): AsarEntry | undefined {
 
 function pathInside(root: string, ...parts: string[]): string {
   return path.join(root, ...parts);
+}
+
+export async function isAsarIntegrityValidationEnabled(exePath: string): Promise<boolean | undefined> {
+  let handle: fsp.FileHandle | undefined;
+  try {
+    handle = await fsp.open(exePath, "r");
+    const info = await handle.stat();
+    if (info.size < FUSE_SENTINEL.length + 8) return undefined;
+    // The fuse wire sits near the end of the executable but can be tens of
+    // megabytes before EOF (embedded resources). Scan backwards in 1 MiB
+    // chunks with a small overlap instead of loading the whole binary.
+    const chunkSize = 1024 * 1024;
+    const overlap = FUSE_SENTINEL.length - 1;
+    let end = info.size;
+    let carry = Buffer.alloc(0);
+    let sentinelAt = -1;
+    while (end > 0) {
+      const start = Math.max(0, end - chunkSize);
+      const length = end - start;
+      const buffer = Buffer.alloc(length + carry.length);
+      await handle.read(buffer, 0, length, start);
+      carry.copy(buffer, length);
+      const index = buffer.lastIndexOf(FUSE_SENTINEL);
+      if (index >= 0) {
+        sentinelAt = start + index;
+        break;
+      }
+      carry = buffer.subarray(0, Math.min(overlap, buffer.length));
+      end = start;
+    }
+    if (sentinelAt < 0) return undefined;
+    const wireAt = sentinelAt + FUSE_SENTINEL.length;
+    const header = Buffer.alloc(2);
+    await handle.read(header, 0, 2, wireAt);
+    // Only the V1 fuse wire layout is understood. Unknown layouts are treated
+    // as "not checkable" rather than blocking the patch.
+    if (header[0] !== 1) return undefined;
+    const wireLength = header[1];
+    if (wireLength <= FUSE_EMBEDDED_ASAR_INTEGRITY) return undefined;
+    const state = Buffer.alloc(1);
+    await handle.read(state, 0, 1, wireAt + 2 + FUSE_EMBEDDED_ASAR_INTEGRITY);
+    return state[0] === 0x31;
+  } catch {
+    return undefined;
+  } finally {
+    await handle?.close().catch(() => {});
+  }
 }
 
 async function withNoAsar<T>(operation: () => Promise<T>): Promise<T> {
@@ -599,6 +648,16 @@ async function runEnsure(context: PluginContext, options: { interactive: boolean
   if (!resourcesDir) {
     context.logger.warn?.("eNSP Pro 找不到 Netcatty 安装目录，跳过宿主补丁");
     return { status: "not-found" };
+  }
+
+  const exePath = fs.existsSync(process.execPath)
+    ? process.execPath
+    : path.join(path.dirname(resourcesDir), "Netcatty.exe");
+  if (await isAsarIntegrityValidationEnabled(exePath)) {
+    const message = "Netcatty 已启用 ASAR 完整性校验，插件无法自动修改宿主文件。请等待上游修复输入转发问题，或使用未启用该选项的 Netcatty 版本。";
+    context.logger.error(message);
+    if (options.interactive) await showMessage(context, "eNSP Pro 无法自动修复宿主补丁", message);
+    return { status: "error", message };
   }
 
   let prepared: PreparedPatch | null;
