@@ -18,6 +18,7 @@ import {
 } from "@netcatty/plugin-sdk";
 import { EnspConsole } from "./console.js";
 import { EnspPlatformClient } from "./platform.js";
+import { ensureHostPatched } from "./hostPatch.js";
 
 const PLUGIN_ID = "com.linyin.ensp-pro";
 const CONNECTION_ID = `${PLUGIN_ID}.connection`;
@@ -67,6 +68,11 @@ type RememberedDevice = DeviceChoice & {
 };
 
 const REMEMBER_PREFIX = "ensp.remembered.";
+
+// The renderer-side checkbox reports its state through the plugin command
+// below. The value survives the quickPick round-trip and is consumed by
+// selectDevice() when the user picks a device.
+let rememberIntent = false;
 
 function rememberKey(platform: PlatformConfig, profileId?: string): string {
   const identity = profileId?.trim() || `${platform.host}:${platform.port}`;
@@ -166,7 +172,9 @@ async function selectDevice(
     description: [device.deviceType, device.status === 0 ? "已停止" : "运行中"].filter(Boolean).join(" · "),
   }));
   let remember = false;
+  rememberIntent = false;
   for (;;) {
+    remember = rememberIntent;
     const rememberItem = {
       id: "__remember__",
       label: `${remember ? "☑" : "☐"} 记住此设备，下次直接连接`,
@@ -178,22 +186,25 @@ async function selectDevice(
     );
     if (!selected) throw new Error("未选择 eNSP Pro 设备");
     if (selected === "__remember__") {
-      remember = !remember;
+      rememberIntent = !rememberIntent;
+      remember = rememberIntent;
       continue;
     }
     const [deviceId, flag] = selected.split("|");
-    if (flag === "remember") remember = true;
+    if (flag === "remember") rememberIntent = true;
     const device = devices.find((entry) => `${entry.sandboxId}:${entry.nodeId}` === deviceId);
     if (!device) throw new Error("所选 eNSP Pro 设备不存在");
-    return {
+    const choice = {
       device: {
         sandboxId: device.sandboxId,
         nodeId: device.nodeId,
         sandboxName: device.sandboxName,
         deviceName: device.name,
       },
-      remember,
+      remember: rememberIntent,
     };
+    rememberIntent = false;
+    return choice;
   }
 }
 
@@ -729,6 +740,52 @@ export default definePlugin({
       );
       return null;
     }));
+
+    // Called by the inline checkbox script in Netcatty's renderer. Keeping the
+    // state in the plugin process avoids the host's strict quickPick response
+    // validation (responses must be one of the item IDs the plugin declared).
+    context.subscriptions.add(context.commands.registerCommand(`${PLUGIN_ID}.remember`, async (args) => {
+      rememberIntent = asRecord(args).remember === true;
+      return null;
+    }));
+
+    context.subscriptions.add(context.commands.registerCommand(`${PLUGIN_ID}.patchHost`, async () => {
+      const result = await ensureHostPatched(context, { interactive: true, force: true });
+      if (result.status === "current") {
+        await context.ui.quickPick(
+          "eNSP Pro：Netcatty 宿主补丁已是最新",
+          [{ id: "ok", label: "确定" }],
+        );
+      }
+      return null;
+    }));
+
+    // Netcatty activates onStartupFinished while the window is still coming up.
+    // Give the renderer a few seconds so the host interaction prompt is ready.
+    // If the window is not focused, retry a few times instead of dropping the
+    // patch check for the whole session.
+    const patchTimers = new Set<NodeJS.Timeout>();
+    const schedulePatchCheck = (delayMs: number, attempt: number) => {
+      const timer = setTimeout(() => {
+        patchTimers.delete(timer);
+        void ensureHostPatched(context, { interactive: true }).then((result) => {
+          if (result.status === "deferred" && attempt < 5) {
+            schedulePatchCheck(20_000, attempt + 1);
+          }
+        }).catch((error) => {
+          context.logger.warn?.(`eNSP Pro 宿主补丁检查失败：${String(error)}`);
+        });
+      }, delayMs);
+      timer.unref?.();
+      patchTimers.add(timer);
+    };
+    schedulePatchCheck(12_000, 1);
+    context.subscriptions.add({
+      dispose: () => {
+        for (const timer of patchTimers) clearTimeout(timer);
+        patchTimers.clear();
+      },
+    });
 
     context.logger.info("eNSP Pro plugin activated");
   },

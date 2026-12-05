@@ -10,7 +10,7 @@
     "en": "Connect to eNSP Pro device consoles and import every sandbox device as a Netcatty host.",
     "zh-CN": "在 Netcatty 里直连 eNSP Pro 设备控制台，并一键把沙箱里的设备导入成主机。"
   },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "linyin",
   "license": "GPL-3.0-or-later",
   "engines": {
@@ -27,10 +27,13 @@
     "node": "dist/index.js"
   },
   "activationEvents": [
+    "onStartupFinished",
     "onProvider:com.linyin.ensp-pro.connection",
     "onProvider:com.linyin.ensp-pro.importer",
     "onCommand:com.linyin.ensp-pro.scan",
-    "onCommand:com.linyin.ensp-pro.forget"
+    "onCommand:com.linyin.ensp-pro.forget",
+    "onCommand:com.linyin.ensp-pro.remember",
+    "onCommand:com.linyin.ensp-pro.patchHost"
   ],
   "permissions": {
     "required": [
@@ -123,6 +126,20 @@
           "zh-CN": "eNSP Pro: 清除记住的设备"
         },
         "interactive": true
+      },
+      {
+        "id": "com.linyin.ensp-pro.remember",
+        "title": {
+          "en": "eNSP Pro: Set remember-device state (internal)",
+          "zh-CN": "eNSP Pro: 设置记住设备状态（内部）"
+        }
+      },
+      {
+        "id": "com.linyin.ensp-pro.patchHost",
+        "title": {
+          "en": "eNSP Pro: Repair Netcatty host patches",
+          "zh-CN": "eNSP Pro: 修复 Netcatty 宿主补丁"
+        }
       }
     ],
     "menus": [
@@ -133,6 +150,11 @@
       },
       {
         "command": "com.linyin.ensp-pro.forget",
+        "location": "commandPalette",
+        "group": "eNSP Pro"
+      },
+      {
+        "command": "com.linyin.ensp-pro.patchHost",
         "location": "commandPalette",
         "group": "eNSP Pro"
       }
