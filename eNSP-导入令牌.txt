@@ -1,0 +1,3 @@
+这是一个 eNSP Pro 导入令牌文件。
+Netcatty 的 eNSP Pro 导入器只把这个文件当作“开始导入”的凭据，不会读取里面的内容。
+平台地址、端口和设备密码请在 Settings → Plugins → eNSP Pro 设备直连 里配置。

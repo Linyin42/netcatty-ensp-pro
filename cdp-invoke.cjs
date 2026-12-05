@@ -1,0 +1,10 @@
+const http = require("node:http");
+function getJson(url) { return new Promise((resolve, reject) => { http.get(url, (res) => { let body = ""; res.on("data", (c) => body += c); res.on("end", () => resolve(JSON.parse(body))); }).on("error", reject); }); }
+class Cdp { constructor(url){this.url=url;this.id=0;this.pending=new Map();} async connect(){this.ws=new WebSocket(this.url);await new Promise((r,j)=>{this.ws.addEventListener("open",r,{once:true});this.ws.addEventListener("error",j,{once:true});});this.ws.addEventListener("message",(e)=>{const m=JSON.parse(e.data);const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);m.error?p.reject(new Error(JSON.stringify(m.error))):p.resolve(m.result);});} send(method,params={}){const id=++this.id;this.ws.send(JSON.stringify({id,method,params}));return new Promise((r,j)=>this.pending.set(id,{resolve:r,reject:j}));} async evaluate(expression){const r=await this.send("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true,userGesture:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||JSON.stringify(r.exceptionDetails));return r.result?.value;} close(){this.ws.close();} }
+(async()=>{
+const targets=await getJson(`http://127.0.0.1:${Number(process.env.NETCATTY_CDP_PORT || 9333)}/json`);const t=targets.find(e=>e.type==='page'&&!e.url.includes('#/tray'));const c=new Cdp(t.webSocketDebuggerUrl);await c.connect();await c.send('Runtime.enable');
+const expr = `(async()=>{const out={};try{out.validate=await window.netcatty.invokePluginExtensionProvider({providerId:"com.linyin.ensp-pro.connection",kind:"connection",operation:"validateConfiguration",payload:{configuration:{host:"192.168.2.136",port:8443,sandboxId:1,nodeId:3}}});}catch(e){out.validateError=String(e?.stack||e);}try{out.probe=await window.netcatty.invokePluginExtensionProvider({providerId:"com.linyin.ensp-pro.connection",kind:"connection",operation:"probe",payload:{configuration:{host:"192.168.2.136",port:8443}}});}catch(e){out.probeError=String(e?.stack||e);}return out;})()`;
+console.log(await c.evaluate(expr));
+c.close();
+})().catch(e=>{console.error(e);process.exit(1)});
+

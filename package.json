@@ -1,0 +1,17 @@
+{
+  "name": "netcatty-ensp-pro",
+  "version": "0.1.4",
+  "private": true,
+  "type": "module",
+  "description": "Netcatty plugin: eNSP Pro device consoles and host import",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Linyin42/netcatty-ensp-pro.git"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs && node ../Netcatty/packages/plugin-cli/dist/cli.js pack .package --out ./com.linyin.ensp-pro-0.1.4.ncpkg",
+    "validate": "node ../Netcatty/packages/plugin-cli/dist/cli.js validate .package"
+  }
+}

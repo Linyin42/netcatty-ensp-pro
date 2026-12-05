@@ -1,0 +1,180 @@
+{
+  "manifestVersion": 1,
+  "id": "com.linyin.ensp-pro",
+  "name": "ensp-pro",
+  "displayName": {
+    "en": "eNSP Pro",
+    "zh-CN": "eNSP Pro 设备直连"
+  },
+  "description": {
+    "en": "Connect to eNSP Pro device consoles and import every sandbox device as a Netcatty host.",
+    "zh-CN": "在 Netcatty 里直连 eNSP Pro 设备控制台，并一键把沙箱里的设备导入成主机。"
+  },
+  "version": "0.1.4",
+  "publisher": "linyin",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "netcatty": ">=1.2.0",
+    "api": ">=0.1.0-internal.1 <0.2.0"
+  },
+  "features": {
+    "required": [
+      "host.interactions",
+      "commands.interactive"
+    ]
+  },
+  "main": {
+    "node": "dist/index.js"
+  },
+  "activationEvents": [
+    "onProvider:com.linyin.ensp-pro.connection",
+    "onProvider:com.linyin.ensp-pro.importer",
+    "onCommand:com.linyin.ensp-pro.scan"
+  ],
+  "permissions": {
+    "required": [
+      "runtime.advanced",
+      "provider.connection",
+      "provider.importer",
+      "settings.read",
+      "commands",
+      "menus",
+      "storage"
+    ],
+    "optional": [
+      "ui.interact"
+    ]
+  },
+  "contributes": {
+    "settings": [
+      {
+        "id": "com.linyin.ensp-pro.platformAddress",
+        "label": {
+          "en": "eNSP Pro address",
+          "zh-CN": "eNSP Pro 地址"
+        },
+        "description": {
+          "en": "Platform address or URL, for example 192.168.2.136 or https://192.168.2.136:8443.",
+          "zh-CN": "平台地址或 URL，例如 192.168.2.136 或 https://192.168.2.136:8443。"
+        },
+        "control": "text",
+        "scope": "application",
+        "default": "192.168.2.136"
+      },
+      {
+        "id": "com.linyin.ensp-pro.platformPort",
+        "label": {
+          "en": "eNSP Pro port",
+          "zh-CN": "eNSP Pro 端口"
+        },
+        "description": {
+          "en": "HTTPS port. Use 8443 for a direct platform, or 9443 when using a local TLS proxy.",
+          "zh-CN": "HTTPS 端口。直连平台用 8443；使用本地 TLS 代理时用 9443。"
+        },
+        "control": "number",
+        "scope": "application",
+        "default": 8443,
+        "minimum": 1,
+        "maximum": 65535
+      },
+      {
+        "id": "com.linyin.ensp-pro.devicePassword",
+        "label": {
+          "en": "Device password (optional)",
+          "zh-CN": "设备密码（可选）"
+        },
+        "description": {
+          "en": "Only used to answer the VRP login prompt automatically. Leave empty to type it in the terminal yourself.",
+          "zh-CN": "仅用于自动回答 VRP 登录密码。留空则自己在终端里输入。"
+        },
+        "control": "text",
+        "scope": "application",
+        "default": ""
+      },
+      {
+        "id": "com.linyin.ensp-pro.groupPrefix",
+        "label": {
+          "en": "Import group prefix",
+          "zh-CN": "导入分组前缀"
+        },
+        "description": {
+          "en": "Imported hosts are placed under <prefix>/<sandbox name>.",
+          "zh-CN": "导入的主机会放在 <前缀>/<沙箱名> 下。"
+        },
+        "control": "text",
+        "scope": "application",
+        "default": "eNSP Pro"
+      }
+    ],
+    "commands": [
+      {
+        "id": "com.linyin.ensp-pro.scan",
+        "title": {
+          "en": "eNSP Pro: Pick a device and show its host configuration",
+          "zh-CN": "eNSP Pro: 选择设备并查看主机配置"
+        },
+        "interactive": true
+      },
+      {
+        "id": "com.linyin.ensp-pro.forget",
+        "title": {
+          "en": "eNSP Pro: Forget remembered devices",
+          "zh-CN": "eNSP Pro: 清除记住的设备"
+        },
+        "interactive": true
+      }
+    ],
+    "menus": [
+      {
+        "command": "com.linyin.ensp-pro.scan",
+        "location": "commandPalette",
+        "group": "eNSP Pro"
+      },
+      {
+        "command": "com.linyin.ensp-pro.forget",
+        "location": "commandPalette",
+        "group": "eNSP Pro"
+      }
+    ],
+    "providers": [
+      {
+        "id": "com.linyin.ensp-pro.connection",
+        "label": {
+          "en": "eNSP Pro device console",
+          "zh-CN": "eNSP Pro 设备控制台"
+        },
+        "description": {
+          "en": "Opens the device CLI relayed by the eNSP Pro platform.",
+          "zh-CN": "通过 eNSP Pro 平台中继打开设备命令行。"
+        },
+        "kind": "connection",
+        "configurationSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "host": { "type": "string", "maxLength": 255 },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "sandboxId": { "type": "integer", "minimum": 1 },
+            "nodeId": { "type": "integer", "minimum": 1 },
+            "password": { "type": "string", "maxLength": 128 },
+            "sandboxName": { "type": "string", "maxLength": 255 },
+            "deviceName": { "type": "string", "maxLength": 255 },
+            "profileId": { "type": "string", "maxLength": 128 }
+          }
+        }
+      },
+      {
+        "id": "com.linyin.ensp-pro.importer",
+        "label": {
+          "en": "eNSP Pro devices",
+          "zh-CN": "eNSP Pro 设备"
+        },
+        "description": {
+          "en": "Logs in to the configured platform and imports every sandbox device.",
+          "zh-CN": "登录配置的平台，把每个沙箱设备导入成主机。"
+        },
+        "kind": "importer"
+      }
+    ]
+  }
+}
