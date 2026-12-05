@@ -56,6 +56,19 @@ export const REMEMBER_UI_SCRIPT = `(function () {
     return document.querySelector('input[name="plugin-host-choice"][value="__remember__"]');
   }
 
+  function removeLegacyCheckbox() {
+    // 0.1.6 injected a checkbox into the minified App bundle. That version
+    // appended "|remember" to the response, which the host rejects. Remove it
+    // so only the command-backed checkbox below remains.
+    var legacy = document.querySelectorAll("input[data-plugin-remember]");
+    for (var i = 0; i < legacy.length; i += 1) {
+      legacy[i].checked = false;
+      var label = legacy[i].closest ? legacy[i].closest("label") : null;
+      if (label) label.remove();
+      else legacy[i].remove();
+    }
+  }
+
   function reconcile() {
     scheduled = false;
     var title = findTitle();
@@ -70,6 +83,8 @@ export const REMEMBER_UI_SCRIPT = `(function () {
     }
     var row = title.parentElement;
     if (!row) return;
+
+    removeLegacyCheckbox();
 
     var item = findRememberItem();
     if (item && item.closest) {
