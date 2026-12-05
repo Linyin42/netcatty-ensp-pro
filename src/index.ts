@@ -181,7 +181,9 @@ async function selectDevice(
       remember = !remember;
       continue;
     }
-    const device = devices.find((entry) => `${entry.sandboxId}:${entry.nodeId}` === selected);
+    const [deviceId, flag] = selected.split("|");
+    if (flag === "remember") remember = true;
+    const device = devices.find((entry) => `${entry.sandboxId}:${entry.nodeId}` === deviceId);
     if (!device) throw new Error("所选 eNSP Pro 设备不存在");
     return {
       device: {

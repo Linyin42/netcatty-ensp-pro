@@ -10,7 +10,7 @@
     "en": "Connect to eNSP Pro device consoles and import every sandbox device as a Netcatty host.",
     "zh-CN": "在 Netcatty 里直连 eNSP Pro 设备控制台，并一键把沙箱里的设备导入成主机。"
   },
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "linyin",
   "license": "GPL-3.0-or-later",
   "engines": {
@@ -179,4 +179,5 @@
     ]
   }
 }
+
 
