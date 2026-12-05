@@ -2,6 +2,21 @@
 
 把 eNSP Pro 设备控制台接进 Netcatty：在 Netcatty 里直接打开 eNSP 沙箱设备，像本地终端一样敲命令。插件同时提供一个导入器，可以把 eNSP Pro 里的所有沙箱设备一次性导入成 Netcatty 主机。
 
+> 版本 `0.1.4` · GPL-3.0-or-later · Netcatty 插件平台目前仍是实验功能。
+
+## 从 GitHub 安装
+
+Netcatty → **Settings → Plugins → Install from GitHub**，输入：
+
+```text
+Linyin42/netcatty-ensp-pro
+```
+
+也可以直接下载 Release 里的 `.ncpkg`，用 **Import** 导入。
+
+> 需要以 `NETCATTY_PLUGIN_DEV=1` 启动 Netcatty，因为本插件使用 Node 高级运行时。
+> Netcatty 1.2.0/1.2.1 的宿主存在输入流转发 bug（`Port at index 0 is not a valid port`），表现为一敲键盘连接就断开。升级到包含该修复的 Netcatty 版本，或参考 [PATCH-NETCATTY.md](./PATCH-NETCATTY.md) 给已安装版本打补丁。
+
 ## 功能
 
 - **eNSP Pro 连接 Provider**：通过 eNSP Pro 的 SockJS/STOMP 控制台中继连接设备，不需要 Telnet/TCP 端口。
