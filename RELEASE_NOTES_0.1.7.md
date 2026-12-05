@@ -24,6 +24,7 @@
 ## 兼容性
 
 - 适用于 Netcatty 1.2.x（需要 `NETCATTY_PLUGIN_DEV=1`）。
+- 如果 Netcatty 启用了 ASAR 完整性校验，插件会拒绝修改宿主文件，避免破坏启动；此时需要等待上游修复。
 - 宿主补丁的兜底和手动修复说明见 [PATCH-NETCATTY.md](./PATCH-NETCATTY.md)。
 
 ## 升级

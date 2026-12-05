@@ -167,6 +167,7 @@ Settings → Plugins → eNSP Pro 设备直连 → 设置：
 - 在 Windows 上，Netcatty 的插件运行时环境缺少 `SystemRoot`，会导致 Node socket 连接全部失败。本插件在启动时补上 `SystemRoot/windir` 作为兼容处理。
 - **宿主补丁需要管理员权限**：`C:\Program Files\Netcatty\resources` 默认只允许普通用户读取。插件会把补丁暂存到临时目录，再通过 Netcatty 自带的 `elevate.exe` 请求 UAC，只修改 `app.asar` 头部标记和 `app.asar.unpacked` 下的三个文件。拒绝 UAC 后，插件输入仍会报 `Port at index 0 is not a valid port`；可稍后运行 `eNSP Pro: 修复 Netcatty 宿主补丁` 重试。
 - **自动更新会覆盖补丁**：如果开启 Netcatty 自动更新，升级后宿主文件会恢复原样。插件会在下次启动时检测并提示重新修复，因此不需要手动重新打包。升级后第一次启动仍建议先接受修复并重启，再连接设备。
+- **ASAR 完整性校验**：如果未来的 Netcatty 启用 `EnableEmbeddedAsarIntegrityValidation`，插件会拒绝自动修改宿主文件并提示等待上游修复，避免把 Netcatty 改成无法启动的状态。
 
 ## 开发与验证
 
