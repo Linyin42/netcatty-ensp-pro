@@ -2,7 +2,7 @@
 
 把 eNSP Pro 设备控制台接进 Netcatty：在 Netcatty 里直接打开 eNSP 沙箱设备，像本地终端一样敲命令。插件同时提供一个导入器，可以把 eNSP Pro 里的所有沙箱设备一次性导入成 Netcatty 主机。
 
-> 版本 `0.1.4` · GPL-3.0-or-later · Netcatty 插件平台目前仍是实验功能。
+> 版本 `0.1.5` · GPL-3.0-or-later · Netcatty 插件平台目前仍是实验功能。
 
 ## 从 GitHub 安装
 
@@ -38,7 +38,7 @@ Linyin42/netcatty-ensp-pro
 ```powershell
 cd D:\github_ku\netcatty-ensp-pro
 node build.mjs
-node D:\github_ku\Netcatty\packages\plugin-cli\dist\cli.js pack .package --out .\com.linyin.ensp-pro-0.1.4.ncpkg
+node D:\github_ku\Netcatty\packages\plugin-cli\dist\cli.js pack .package --out .\com.linyin.ensp-pro-0.1.5.ncpkg
 ```
 
 构建依赖 `D:\github_ku\Netcatty\node_modules\esbuild` 和 `packages/plugin-cli`。如果 Netcatty 仓库在别的位置，设置 `NETCATTY_REPO`：
@@ -55,8 +55,8 @@ node build.mjs
 本机已经安装到当前用户配置：
 
 - 插件 ID：`com.linyin.ensp-pro`
-- 版本：`0.1.4`
-- 安装位置：`%APPDATA%\netcatty\plugins\packages\com.linyin.ensp-pro\0.1.4`
+- 版本：`0.1.5`
+- 安装位置：`%APPDATA%\netcatty\plugins\packages\com.linyin.ensp-pro\0.1.5`
 - 用户环境变量：`NETCATTY_PLUGIN_DEV=1`
 
 **重启 Netcatty 后生效**：关闭所有 Netcatty 窗口（包括托盘里的 Netcatty），再从开始菜单或本目录的 `启动 Netcatty（插件模式）.cmd` 打开。
@@ -71,7 +71,7 @@ node build.mjs
    & "C:\Program Files\Netcatty\Netcatty.exe"
    ```
 
-3. 打开 **Settings → Plugins → Import**，选择 `com.linyin.ensp-pro-0.1.4.ncpkg`。
+3. 打开 **Settings → Plugins → Import**，选择 `com.linyin.ensp-pro-0.1.5.ncpkg`。
 4. 启用插件。
 
 ### 方式 B：开发者直接写入用户配置
@@ -161,6 +161,7 @@ Settings → Plugins → eNSP Pro 设备直连 → 设置：
 ## 许可
 
 GPL-3.0-or-later。插件包含的 eNSP Pro SockJS/STOMP 客户端逻辑派生自 Netcatty 的 GPL-3.0 实现。
+
 
 
 
